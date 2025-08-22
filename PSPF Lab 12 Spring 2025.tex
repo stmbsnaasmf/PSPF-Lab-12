@@ -48,7 +48,7 @@
 \begin{titlepage}
     \centering
 
-    \vspace*{-8em}
+    \vspace*{-4em}
     \includegraphics[width=0.5\textwidth]{Bismillah.png}%\\[2cm]
     \vspace*{5em}
 
@@ -87,45 +87,21 @@
 \addcontentsline{toc}{part}{Miscellaneous}
 \part*{\centering Miscellaneous}
 
-\begin{table}[H]
-\makebox[\linewidth][c]
-{
-    \begin{tabular}{| c | c | c | c | c | c | c | c | c |} 
-    \hline
-    \textbf{Indexes} & 0 & 1 & 2 & 3 & 4 & 5 & 6 & 7 \\
-    \hline
-    \textbf{Values} & 70 & 84 & 65 & 90 & 60 & 82 & 76 & 91 \\
-    \hline
-    \end{tabular}
-}
-\caption*{This array holds marks of 8 students.}
-\end{table}
-
-\begin{minted}[bgcolor=bg, framesep=2mm]{cpp}
-	
-int marks[8] = {70, 84, 65, 90, 60, 82, 76, 91};
-
-for (int i = 0; i < 8; i++)
-{
-    printf("%d\t", marks[i]);
-}
-printf("\n");
-
-\end{minted}
 
 
 
-\newpage
-\addcontentsline{toc}{section}{Array Decay To Pointer}
-\section*{Array Decay To Pointer}
 
-\noindent \href{https://stackoverflow.com/questions/67379858/in-c-how-come-the-address-of-array-array-array0-are-the-same}{Stackoverflow}
+\addcontentsline{toc}{section}{Array Indexing \& Decay To Pointer}
+\section*{Array Indexing \& Decay To Pointer}
 
-\newpage
-\addcontentsline{toc}{section}{Array Indexing}
-\section*{Array Indexing}
+\begin{itemize}
+    \item With \href{https://stackoverflow.com/questions/17752978/exceptions-to-array-decaying-into-a-pointer}{some exceptions}, array names always decay into pointers.
+    \item Arrays are always passed by reference (and not by value) in C and C++.
+\end{itemize}
 
-\noindent Consider the follwoing program and its output.
+\noindent Also see: \href{https://stackoverflow.com/questions/67379858/in-c-how-come-the-address-of-array-array-array0-are-the-same}{Stackoverflow: In C, how come the address of array, \&array, \&array[0] are the same?} \\
+
+\noindent Consider the follwoing program and its output. 
 
 \begin{minted}[bgcolor=bg, framesep=2mm]{cpp}
 
@@ -135,30 +111,18 @@ int main()
 {
     int arr[] = {6, 9, 10};
 
-    printf("%d\n", arr);
-    printf("%d\n", &arr);
-    printf("%d\n", &arr[0]);
-    printf("%d\n", &arr[1]);
-    printf("%d\n", &arr[2]);
+    printf("%d\n", arr);        //6684356
+    printf("%d\n", &arr);       //6684356
+    printf("%d\n", &arr[0]);    //6684356
+    printf("%d\n", &arr[1]);    //6684360
+    printf("%d\n", &arr[2]);    //6684364
 
     return 0;
 }
 
 \end{minted}
 
-\vspace{1cm}
-
-\begin{minted}[bgcolor=bg, framesep=2mm]{cpp}
-
-    6684356
-    6684356
-    6684356
-    6684360
-    6684364
-
-\end{minted}
-
-\vspace{1cm}
+% \vspace{1cm}
 
 \begin{table}[H]
 \makebox[\linewidth][c]
@@ -183,7 +147,7 @@ int main()
     \hline
     \end{tabular}
 }
-% \caption*{This array holds marks of 8 students.}
+% \caption*{Array}
 \end{table}
 
 \newpage
@@ -228,39 +192,505 @@ int main()
 \end{minted}
 
 
-
-
 \newpage
 \addcontentsline{toc}{section}{Returning Arrays From Functions}
 \section*{Returning Arrays From Functions}
 
 \begin{minted}[bgcolor=bg, framesep=2mm]{cpp}
 
-    char* tail(char* str);
+    int* function(int* array, int size);
+    
+    //This function returns the same array that is passed to it.
 
 \end{minted}
 
+\vspace{1cm}
 
+\noindent There are a few cases when an array (a pointer to its first element) is returned by a function: 
+
+\begin{enumerate}
+    \item \textbf{Please never do this, it does not work:} We declare an array on stack within the function call, and return a pointer to its first element.
+
+\begin{minted}[bgcolor=bg, framesep=2mm]{cpp}
+
+#include <stdio.h>
+
+int* function()
+{
+    int array[10];
+    for (int i = 0; i < 10; i++)
+    {
+        array[i] = i;
+        printf("Value: %02d at address: %d\n", 
+        *(array + i), (array + i));
+    }
+
+    return array;
+}
+
+int main()
+{
+    int* array = function();
+    for (int i = 0; i < 10; i++)
+    {
+        printf("Value: %02d at address: %d\n", 
+        *(array + 0), (array + 0));
+    }
+
+    return 0;
+}
+
+\end{minted}
+
+\vspace{1cm} 
+
+\noindent It does not work because the array is created on stack during the function call, and when the function has run its course, the array is popped from the stack and no longer exists, 
+and the returned pointer points to an address that is no longer the base address of the array. \\ 
+
+    \newpage
+
+    \item We create an array in heap memory by dynamic memory allocation, and return a pointer to the array. 
+    
+    \begin{itemize}
+        \item Arrays / objects created in heap by dynamic memory allocation continue to exist even after the function that creates them, has run its course.
+        \item They continue to exist until we \textbf{explicitly} free the heap memory.
+    \end{itemize}
+
+\begin{minted}[bgcolor=bg, framesep=2mm]{cpp}
+
+#include <stdio.h>
+#include <stdlib.h>
+
+int* returnHeapArray(int size)
+{
+    int* array = (int*) malloc(size * sizeof(int));
+
+    for (int i = 0; i < 10; i++)
+    {
+        array[i] = i;
+        printf("Value: %02d at address: %d\n", 
+        *(array + i), (array + i));
+    }
+
+    return array;
+}
+
+int main()
+{
+    int arrSize = 10;
+    int* arr = returnHeapArray(arrSize);
+
+    printf("\n");
+
+    for (int i = 0; i < arrSize; i++)
+    {
+        printf("Value: %02d at address: %d\n", 
+        *(arr + i), (arr + i));
+    }
+
+    free(arr);
+
+    return 0;
+}
+
+\end{minted}
+
+    \newpage
+
+    \item We return the same array that is taken by the function as a parameter.
+    
+\begin{minted}[bgcolor=bg, framesep=2mm]{cpp}
+
+#include <stdio.h>
+
+char* tail(char* str)
+{
+    int index = 0;
+    while (str[index] != '\0')
+    {
+        str[index] = str[index + 1];
+        index++;
+    }
+
+    return str;
+}
+
+int main()
+{
+    char str[] = "kitten";
+    printf("%s\n", str);
+    //str = tail(str);  //Does not work.
+    char* strTwo = tail(str);
+    printf("%s\n", strTwo);
+
+    strTwo = tail(str);
+    printf("%s\n", strTwo);
+
+    strTwo = tail(str);
+    printf("%s\n", strTwo);
+
+    strTwo = tail(str);
+    printf("%s\n", strTwo);
+
+    strTwo = tail(str);
+    printf("%s\n", strTwo);
+
+    strTwo = tail(str);
+    printf("%s\n", strTwo);
+
+    return 0;
+}
+
+\end{minted}
+
+\textbf{Note:} The follwoing syntax does not work:
+
+\begin{minted}[bgcolor=bg, framesep=2mm]{cpp}
+
+    char str[] = "kitten";
+    printf("%s\n", str);
+    str = tail(str);  //Compile time error
+    //[Error] assignment to expression with array type
+    printf("%s\n", strTwo);
+
+\end{minted}
+
+    \vspace{1cm}
+
+    Stackoverflow: \href{https://stackoverflow.com/questions/37225244/error-assignment-to-expression-with-array-type-error-when-i-assign-a-struct-f}{[Error] assignment to expression with array type}
+
+
+
+
+
+    \item We can also create a \textcolor{red}{\texttt{static}} array in a function and return it, and it will continue to exist even outside of the function, but this manual does not cover 
+    that.
+
+\end{enumerate}
 
 
 \newpage
 \addcontentsline{toc}{section}{Size Of Pointers}
 \section*{Size Of Pointers}
 
+\noindent The size of a pointer in C/C++ is not determined by the type of data it points to, it is determined by the system's architecture. \\
 
+\noindent On a 32-bit system, the size of a pointer is typically 4 bytes because the system uses 32-bit memory addresses, which require 4 bytes to store. On a On a 64-bit system, the size of 
+a pointer is typically 8 bytes. \\
 
 \newpage
 \addcontentsline{toc}{section}{Type Casting}
 \section*{Type Casting}
 
-\newpage
+\noindent Typecasting in C, also known as type conversion, is the process of converting a value from one data type to another. This conversion can be done either automatically by the compiler 
+(implicit typecasting) or explicitly by the programmer (explicit typecasting).
+
 \addcontentsline{toc}{subsection}{Implicit Type Casting}
 \subsection*{Implicit Type Casting}
+
+\begin{minted}[bgcolor=bg, framesep=2mm]{cpp}
+
+#include <stdio.h>
+
+int main()
+{
+    double a = 1.5;
+    int b = a;
+
+    printf("%d\n", b);  //1
+
+    return 0;
+}
+
+\end{minted}
+
+\newpage
+
+\begin{minted}[bgcolor=bg, framesep=2mm]{cpp}
+
+#include <stdio.h>
+
+int main()
+{
+    char c = 65;
+    printf("%d\t", c);
+    printf("%c\n", c);
+
+    int a = 97;
+    printf("%d\t", a);
+    printf("%c\n", a);
+
+    a = 48;
+    printf("%d\t", a);
+    printf("%c\n", a);
+
+    return 0;
+}
+
+\end{minted}
+
+\begin{minted}[bgcolor=bg, framesep=2mm]{cpp}
+
+    65      A
+    97      a
+    48      0
+
+\end{minted}
 
 \newpage
 \addcontentsline{toc}{subsection}{Explicit Type Casting}
 \subsection*{Explicit Type Casting}
 
+\begin{minted}[bgcolor=bg, framesep=2mm]{cpp}
+
+#include <stdio.h>
+
+int main()
+{
+    int a = 15, b = 2;
+    double c = a / b;
+
+    printf("%f\n", c);  //7.000000
+    c = (double) a / b;
+    printf("%f\n", c);  //7.500000
+
+    return 0;
+}
+
+\end{minted}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+\newpage
+\addcontentsline{toc}{part}{Dynamic Memory Allocation}
+\part*{\centering Dynamic Memory Allocation}
+
+\noindent Variables declared on stack have a limited lifetime. They go out of scope when the function that created them, has run its course. \\
+
+\noindent Dynamic memory allocation allows us to create variables on heap, that continue to exist even after a function that creates them, has run its course. It allows us to manage memory during 
+runtime, rather than at compile time. This is useful when the size of data structures, like arrays, is not known in advance or can change during program execution. Memory is allocated from 
+the heap and must be manually managed. \\
+
+\begin{minted}[bgcolor=bg, framesep=2mm]{cpp}
+
+#include <stdio.h>
+#include <stdlib.h>
+
+int main()
+{
+    int arrSize = 10;
+    int* arr = (int*) malloc(arrSize * sizeof(int));
+
+    for (int i = 0; i < 10; i++)
+    {
+        arr[i] = i;
+        printf("Value: %02d at address: %d\n", 
+        *(arr + i), (arr + i));
+    }
+
+    free(arr);
+    arr = NULL;
+
+    return 0;
+}
+
+\end{minted}
+
+\newpage
+
+\begin{minted}[bgcolor=bg, framesep=2mm]{cpp}
+
+#include <stdio.h>
+#include <stdlib.h>
+
+int main()
+{
+    int arrSize = 10;
+    int* arr = (int*) calloc(arrSize, sizeof(int));
+
+    for (int i = 0; i < 10; i++)
+    {
+        arr[i] = i;
+        printf("Value: %02d at address: %d\n", 
+        *(arr + i), (arr + i));
+    }
+
+    free(arr);
+    arr = NULL;
+
+    return 0;
+}
+
+\end{minted}
+
+\vspace{1cm}
+
+\noindent The \textcolor{red}{\texttt{malloc()}} function allocates memory and leaves the memory uninitialized. 
+
+\noindent The \textcolor{red}{\texttt{calloc()}} function allocates memory and initializes all the bits to zero. \\
+
+\newpage
+\addcontentsline{toc}{section}{Allocating 2D Arrays}
+\section*{Allocating 2D Arrays}
+
+\begin{minted}[bgcolor=bg, framesep=2mm]{cpp}
+#include <stdio.h>
+#include <stdlib.h>
+
+void printMatrix(int** matrix, int noOfRows, int noOfCols)
+{
+    for (int i = 0; i < noOfRows; i++)
+    {
+        for (int j = 0; j < noOfCols; j++)
+        {
+            printf("%02d\t", matrix[i][j]);
+        }
+        printf("\n");
+    }
+}
+
+int main()
+{
+    int noOfRows = 3, noOfCols = 3;
+
+    int** matrix = (int**) malloc(noOfRows * sizeof(int*));
+
+    for (int i = 0; i < noOfRows; i++)
+    {
+        matrix[i] = (int*) malloc(noOfCols * sizeof(int));
+    }
+
+    printMatrix(matrix, noOfRows, noOfCols);
+
+    for (int i = 0; i < noOfRows; i++)
+    {
+        for (int j = 0; j < noOfCols; j++)
+        {
+            matrix[i][j] = 11;
+        }
+    }
+
+    printMatrix(matrix, noOfRows, noOfCols);
+
+
+
+
+
+
+    for (int i = 0; i < noOfRows; i++)
+    {
+        free(matrix[i]); // Free each row
+    }
+    free(matrix); // Free the array of rows
+    matrix = NULL;
+
+    return 0;
+}
+\end{minted}
+
+
+
+
+
+
+\newpage
+\addcontentsline{toc}{part}{Lab Tasks}
+\part*{\centering Lab Tasks}
+
+
+\begin{enumerate}
+ 
+    \item Dynamically allocate a two dimensional array to represent a 2x2 matrix, and implement the function 
+    \textcolor{red}{\texttt{int determinant2x2(int** matrix)}} to calculate the determinant of the matrix. Do not 
+    forget to free the allocated memory properly.
+
+    \begin{align*}
+        \begin{vmatrix}
+            a & b \\
+            c & d \\
+        \end{vmatrix} &= a \times d - b \times c
+    \end{align*}
+
+    \item Dynamically allocate a two dimensional array to represent a 3x3 matrix, and implement the function 
+    \textcolor{red}{\texttt{int determinant3x3(int** matrix)}} to calculate the determinant of the matrix. Do not 
+    forget to free the allocated memory properly.
+
+    \begin{align*}
+        \begin{vmatrix}
+            a_{11} & a_{12} & a_{13} \\
+            a_{21} & a_{22} & a_{23} \\
+            a_{31} & a_{32} & a_{33} \\
+        \end{vmatrix} &= a_{11} \times 
+            \begin{vmatrix}
+                a_{22} & a_{23} \\  
+                a_{32} & a_{33} \\  
+            \end{vmatrix} - a_{12} \times 
+            \begin{vmatrix}
+                a_{21} & a_{23} \\  
+                a_{31} & a_{33} \\ 
+            \end{vmatrix} + a_{13} \times 
+            \begin{vmatrix}
+                a_{21} & a_{22} \\  
+                a_{31} & a_{32} \\
+            \end{vmatrix}
+    \end{align*}
+
+
+
+    \item Dynamically allocate a two dimensional array to represent a 3x3 matrix, and implement the function 
+    \textcolor{red}{\texttt{int determinant3x3(int** matrix)}} to calculate the determinant of the matrix using 
+    the given algorithm. Do not forget to free the allocated memory properly.
+
+    \textbf{3x3 Determinant Shortcut:}
+
+\begin{align*}
+    D &= 
+    \begin{vmatrix}
+    11 & 12 & 13 \\
+    21 & 22 & 23 \\
+    31 & 32 & 33 \\
+    \end{vmatrix} \\
+    \intertext{Write as follows (After writing col 3, write col 1 and col 2 again.)}
+    &\begin{matrix}
+    \colorbox{lime}{11} & 12 & 13 & \colorbox{orange}{11} & 12 \\
+    21 & \colorbox{lime}{22} & \colorbox{orange}{23} & 21 & 22 \\
+    31 & \colorbox{orange}{32} & \colorbox{lime}{33} & 31 & 32 \\
+    \end{matrix} \\
+    \intertext{Do as follows:}
+    D &= [\colorbox{lime}{$(11 \times 22 \times 33)$} + (12 \times 23 \times 31) + (13 \times 21 \times 32) ] \\&- [(31 \times 22 \times 13) + \colorbox{orange}{$(32 \times 23 \times 11)$} + (33 \times 21 \times 12) ]\\
+    D &= 7986 + 8556 + 8736 - (8866 + 8096 + 8316) \\
+    D &= 0  \\
+\end{align*}
+
+    \begin{center}
+        \href{https://www.youtube.com/watch?v=z5Yf7QwrotE}{How To Find the Determinant of a 3x3 Matrix - The Easy Way!}
+    \end{center}
+
+    \item Define the following functions to implement the ROT-13 cipher for all capital letters 
+    only (ASCII-65 to ASCII-90).
+    
+    \textcolor{red}{\texttt{char* rot\_13\_encrypt(char* str)}}  
+    
+    \textcolor{red}{\texttt{char* rot\_13\_decrypt(char* str)}}
+
+
+    \item Dynamically allocate an array of integers and implement the function 
+    \textcolor{red}{\texttt{void bubbleSortAsc(int* arr, int size)}} to sort the array in ascending order 
+    using the bubble sort algorithm. Do not forget to free the allocated memory.
+
+
+\end{enumerate}
 
 
 \newpage
@@ -318,44 +748,57 @@ int main()
 
 
 
+\newpage
+\begin{minted}[bgcolor=bg, framesep=2mm]{cpp}
+
+    string str = "24g-bCs007, hUzAiFa,";
+    string rollNo, name;
+
+    int commaIndex = 0; 			
+    // Always 10 becuase roll numbers are fixed length.
+    while (str[commaIndex] != ',')	
+    //This while loop is not necessary at all.
+    {
+        commaIndex++;
+    }
+
+    rollNo = str.substr(0, commaIndex);
+    cout << rollNo << "\n";
+
+    commaIndex = commaIndex + 2;	
+    //+2 to skip comma and the space character
+    int nameStart = commaIndex;
+    int nameLength = 0;
+    while (str[commaIndex] != ',')
+    {
+        commaIndex++;
+        nameLength++;
+    }
+
+    //	name = str.substr(12, commaIndex - 12);		
+    //We do not need really need any variable other than commaIndex.
+    name = str.substr(nameStart, nameLength);	
+    //This is just for clarification.
+    cout << name << "\n";
+
+\end{minted}
 
 \newpage
-\addcontentsline{toc}{part}{Structures}
-\part*{\centering Structures}
+\begin{minted}[bgcolor=bg, framesep=2mm]{cpp}
 
+char to_lowercase(char& c)
+{
+    cout << c << " ";
+    if (c >= 65 && c <=91)
+    {
+        c = c + 32;
+    }
+    cout << c << "\n";
 
+    return c;
+}
 
-
-
-
-
-
-
-
-
-\newpage
-\addcontentsline{toc}{part}{Dynamic Memory Allocation}
-\part*{\centering Dynamic Memory Allocation}
-
-
-
-
-
-\newpage
-\addcontentsline{toc}{part}{Lab Tasks}
-\part*{\centering Lab Tasks}
-
-
-
-
-
-
-
-
-
-
-
-
+\end{minted}
 
 
 
